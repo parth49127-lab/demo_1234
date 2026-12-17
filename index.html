@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en" data-sky="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOXELIA — Live Minecraft Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-surface: rgba(20, 32, 26, 0.82);
+      --bg-card: rgba(27, 43, 35, 0.76);
+      --border-soft: rgba(134, 239, 172, 0.22);
+      --text-main: #f3faf5;
+      --text-muted: #a7c4b2;
+      --accent: #4ade80;
+      --accent-2: #38bdf8;
+      --accent-gold: #fbbf24;
+      --glow: 0 12px 32px -8px rgba(74, 222, 128, 0.38);
+      --hero-grad: radial-gradient(circle at 20% 20%, rgba(74, 222, 128, 0.24), transparent 45%),
+                   radial-gradient(circle at 80% 15%, rgba(56, 189, 248, 0.2), transparent 45%),
+                   linear-gradient(180deg, #0c1410 0%, #122119 55%, #0d1511 100%);
+    }
+
+    html[data-sky="sunset"] {
+      --bg-surface: rgba(36, 21, 31, 0.84);
+      --bg-card: rgba(51, 29, 43, 0.78);
+      --border-soft: rgba(251, 191, 36, 0.26);
+      --text-main: #fff7ed;
+      --text-muted: #e2c2b3;
+      --accent: #fb923c;
+      --accent-2: #f472b6;
+      --accent-gold: #fde047;
+      --glow: 0 12px 32px -8px rgba(251, 146, 60, 0.4);
+      --hero-grad: radial-gradient(circle at 20% 20%, rgba(251, 146, 60, 0.28), transparent 45%),
+                   radial-gradient(circle at 80% 20%, rgba(244, 114, 182, 0.24), transparent 45%),
+                   linear-gradient(180deg, #170e16 0%, #291624 55%, #140d14 100%);
+    }
+
+    html[data-sky="night"] {
+      --bg-surface: rgba(13, 20, 38, 0.86);
+      --bg-card: rgba(19, 29, 54, 0.78);
+      --border-soft: rgba(129, 140, 248, 0.26);
+      --text-main: #eef2ff;
+      --text-muted: #a5b4fc;
+      --accent: #38bdf8;
+      --accent-2: #a78bfa;
+      --accent-gold: #67e8f9;
+      --glow: 0 12px 32px -8px rgba(56, 189, 248, 0.4);
+      --hero-grad: radial-gradient(circle at 25% 18%, rgba(167, 139, 250, 0.24), transparent 45%),
+                   radial-gradient(circle at 78% 16%, rgba(56, 189, 248, 0.24), transparent 45%),
+                   linear-gradient(180deg, #060911 0%, #0d1529 55%, #070b14 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--hero-grad);
+      background-attachment: fixed;
+      color: var(--text-main);
+      line-height: 1.65;
+      overflow-x: hidden;
+      transition: background 0.6s ease, color 0.4s ease;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 32px 32px;
+      z-index: 0;
+    }
+
+    .pixel-font {
+      font-family: 'Press Start 2P', monospace;
+      letter-spacing: 0.04em;
+    }
+
+    .container {
+      width: min(1140px, 92%);
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Pretty UI Buttons */
+    .btn-pretty {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 22px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #07110c;
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-decoration: none;
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow: var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.2s ease;
+    }
+
+    .btn-pretty::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 70%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      transform: skewX(-24deg);
+      transition: left 0.55s ease;
+    }
+
+    .btn-pretty:hover {
+      transform: translateY(-3px) scale(1.015);
+      filter: brightness(1.05);
+    }
+
+    .btn-pretty:hover::after {
+      left: 140%;
+    }
+
+    .btn-pretty:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-glass {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .btn-glass:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.13);
+      border-color: var(--accent);
+    }
+
+    .btn-glass:active {
+      transform: translateY(1px);
+    }
+
+    .btn-glass.active {
+      background: linear-gradient(135deg, rgba(74, 222, 128, 0.25), rgba(56, 189, 248, 0.25));
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 12px;
+      z-index: 50;
+      margin-top: 14px;
+    }
+
+    .nav-shell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 18px;
+      border-radius: 20px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+
+    .voxel-cube {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #4ade80 0% 36%, #78350f 36% 100%);
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), 0 0 16px rgba(74, 222, 128, 0.45);
+      animation: floatCube 3.2s ease-in-out infinite;
+    }
+
+    @keyframes floatCube {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(4deg); }
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .nav-link {
+      padding: 8px 13px;
+      border-radius: 11px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.88rem;
+      transition: all 0.2s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .sky-switcher {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .sky-btn {
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sky-btn.active {
+      background: var(--accent);
+      color: #07110c;
+      border-color: transparent;
+    }
+
+    /* Sections */
+    section {
+      padding: 76px 0;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: clamp(1.7rem, 3.4vw, 2.45rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .section-sub {
+      color: var(--text-muted);
+      max-width: 640px;
+      font-size: 1rem;
+      margin-bottom: 32px;
+    }
+
+    /* Hero */
+    .hero {
+      padding-top: 60px;
+      padding-bottom: 70px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 34px;
+      align-items: center;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.3); }
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 4.6vw, 3.45rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin-bottom: 18px;
+    }
+
+    h1 span {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-gold));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      margin-bottom: 28px;
+      max-width: 580px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .stage-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 26px;
+      padding: 26px;
+      backdrop-filter: blur(16px);
+      text-align: center;
+    }
+
+    .interactive-block {
+      width: 132px;
+      height: 132px;
+      margin: 12px auto 18px;
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.72rem;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+
+    .interactive-block:hover {
+      transform: scale(1.07) rotate(-3deg);
+    }
+
+    .block-meta {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 22px;
+      padding: 24px;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent);
+    }
+
+    .card-icon {
+      font-size: 1.5rem;
+      margin-bottom: 12px;
+    }
+
+    .card h3 {
+      font-size: 1.12rem;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    .tab-bar, .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .learn-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 24px;
+      padding: 28px;
+    }
+
+    .learn-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .tip-box {
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px dashed var(--border-soft);
+    }
+
+    .tip-box strong {
+      color: var(--accent-gold);
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .contact-box {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 28px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 26px;
+      padding: 30px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.94rem;
+      outline: none;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .status-msg {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--accent);
+      min-height: 22px;
+    }
+
+    footer {
+      padding: 36px 0 54px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      border-top: 1px solid var(--border-soft);
+      padding-top: 24px;
+    }
+
+    .tnt-trigger {
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.4);
+      color: #fda4af;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .tnt-shake {
+      animation: shakeHard 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes shakeHard {
+      10%, 90% { transform: translate3d(-4px, 2px, 0); }
+      20%, 80% { transform: translate3d(5px, -3px, 0); }
+      30%, 50%, 70% { transform: translate3d(-7px, 3px, 0); }
+      40%, 60% { transform: translate3d(7px, -2px, 0); }
+    }
+
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, rgba(255,255,255,0.85), rgba(251,146,60,0.2), transparent 70%);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 999;
+      transition: opacity 0.25s ease;
+    }
+
+    .flash-overlay.active {
+      opacity: 1;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid, .grid-3, .learn-grid, .contact-box {
+        grid-template-columns: 1fr;
+      }
+      .nav-shell {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      nav, .sky-switcher {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="flash-overlay" id="flashOverlay"></div>
+
+  <header>
+    <div class="container nav-shell">
+      <a href="#home" class="brand">
+        <span class="voxel-cube"></span>
+        <span class="pixel-font" style="font-size: 0.78rem;">VOXELIA</span>
+      </a>
+
+      <nav>
+        <a href="#home" class="nav-link">Home</a>
+        <a href="#about" class="nav-link">About</a>
+        <a href="#learn" class="nav-link">Learn</a>
+        <a href="#showcase" class="nav-link">Showcase</a>
+        <a href="#contact" class="nav-link">Contact</a>
+      </nav>
+
+      <div class="sky-switcher">
+        <button class="sky-btn active" data-sky="day">☀️ Day</button>
+        <button class="sky-btn" data-sky="sunset">🌅 Sunset</button>
+        <button class="sky-btn" data-sky="night">🌙 Night</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent">
+    <section class="hero" id="home">
+      <div class="container hero-grid">
+        <div>
+          <div class="hud-pill">
+            <span class="pulse-dot"></span>
+            <span id="liveHud">XYZ: 128, 74, -256 • Biome: Lush Highlands</span>
+          </div>
+          <h1>Build Worlds Beyond <span>Ordinary Blocks</span></h1>
+          <p>
+            Live demo preview with smooth UI buttons, Day/Sunset/Night sky switching,
+            interactive learning tabs, filterable builds, and a hidden TNT surprise.
+          </p>
+          <div class="hero-actions">
+            <a href="#learn" class="btn-pretty">⚡ Start Learning</a>
+            <a href="#showcase" class="btn-glass">✨ Explore Showcase</a>
+          </div>
+        </div>
+
+        <div class="stage-card">
+          <span class="section-tag">Interactive Block Core</span>
+          <div class="interactive-block" id="blockCore" style="background: linear-gradient(145deg, #4ade80, #15803d); box-shadow: 0 18px 36px rgba(74, 222, 128, 0.35);">
+            GRASS
+          </div>
+          <div class="block-meta" id="blockDesc">Surface staple • Balanced starter block</div>
+          <button class="btn-glass" id="cycleBlockBtn" type="button">🔄 Morph Block</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="about">
+      <div class="container">
+        <span class="section-tag">02 • About</span>
+        <h2 class="section-title">Why Blocky Worlds Inspire Big Ideas</h2>
+        <p class="section-sub">
+          A clean overview section explaining the theme and how modern UI makes it pop.
+        </p>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-icon">🧱</div>
+            <h3>Creative Freedom</h3>
+            <p>Start with simple cubes and design memorable landmarks, bases, and adventures.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">⚙️</div>
+            <h3>Logic & Redstone</h3>
+            <p>Signals, timing, and switches turn playful builds into working contraptions.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">🌐</div>
+            <h3>Modern Web Feel</h3>
+            <p>Smooth hover states, gradients, and live controls give classic themes a fresh twist.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="learn">
+      <div class="container">
+        <span class="section-tag">03 • Learn</span>
+        <h2 class="section-title">Interactive Survival & Builder Guide</h2>
+        <p class="section-sub">Click a tab below to see how the Learn section updates live.</p>
+
+        <div class="tab-bar">
+          <button class="btn-glass active" data-tab="biomes" type="button">🌲 Biomes</button>
+          <button class="btn-glass" data-tab="redstone" type="button">🔴 Redstone</button>
+          <button class="btn-glass" data-tab="building" type="button">🏛️ Pro Building</button>
+        </div>
+
+        <div class="learn-panel">
+          <div class="learn-grid">
+            <div>
+              <span class="badge" id="learnBadge">Exploration</span>
+              <h3 id="learnHeading" style="font-size: 1.35rem; margin-bottom: 10px;">Reading Biomes & Terrain</h3>
+              <p id="learnBody" style="color: var(--text-muted);">
+                Different biomes shape what resources, light levels, and mobs you encounter. Scouting high ground early helps you spot landmarks fast.
+              </p>
+            </div>
+            <div class="tip-box">
+              <strong>💡 Quick Pro Tip</strong>
+              <span id="learnTip" style="color: var(--text-main); font-size: 0.94rem;">
+                Always note your starter coordinates before exploring far from home.
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="showcase">
+      <div class="container">
+        <span class="section-tag">04 • Showcase</span>
+        <h2 class="section-title">World Builds & Contraptions</h2>
+        <p class="section-sub">Test the filter buttons to show or hide builds by category.</p>
+
+        <div class="filter-bar">
+          <button class="btn-glass active" data-filter="all" type="button">All Creations</button>
+          <button class="btn-glass" data-filter="builds" type="button">Architecture</button>
+          <button class="btn-glass" data-filter="tech" type="button">Redstone Tech</button>
+        </div>
+
+        <div class="grid-3" id="showcaseGrid">
+          <article class="card" data-category="builds">
+            <span class="badge">Architecture</span>
+            <h3>Floating Lantern Spire</h3>
+            <p>Layered stone slabs and warm lanterns that look great at Sunset or Night.</p>
+          </article>
+          <article class="card" data-category="tech">
+            <span class="badge">Redstone Tech</span>
+            <h3>Hidden Piston Vault</h3>
+            <p>Compact lever-triggered door sequence hidden inside a cliff wall.</p>
+          </article>
+          <article class="card" data-category="builds">
+            <span class="badge">Architecture</span>
+            <h3>Skybridge Outpost</h3>
+            <p>Elevated walkways connecting towers across a valley river.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact">
+      <div class="container">
+        <span class="section-tag">05 • Contact</span>
+        <h2 class="section-title">Send a Message or World Note</h2>
+        <p class="section-sub">Try typing a name and message below and hitting Send Note.</p>
+
+        <div class="contact-box">
+          <div>
+            <h3 style="font-size: 1.2rem; margin-bottom: 10px;">Player Signpost</h3>
+            <p style="color: var(--text-muted); margin-bottom: 14px;">
+              Switch between Day, Sunset, and Night at the top, morph the block on the Home screen, or click “Do Not Press” at the bottom.
+            </p>
+            <p style="font-size: 0.88rem; color: var(--accent);">✦ Single-file demo ready for GitHub Pages</p>
+          </div>
+
+          <form id="contactForm">
+            <div class="field">
+              <label for="playerName">Your Name / Gamertag</label>
+              <input id="playerName" type="text" placeholder="e.g., Alex or CraftMaster99" required />
+            </div>
+            <div class="field">
+              <label for="playerMsg">Message</label>
+              <textarea id="playerMsg" rows="3" placeholder="Write a note..." required></textarea>
+            </div>
+            <button type="submit" class="btn-pretty">🚀 Send Note</button>
+            <div class="status-msg" id="formStatus"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>VOXELIA • Live Demo Preview</span>
+      <button class="tnt-trigger" id="tntBtn" type="button">🧨 Do Not Press</button>
+    </div>
+  </footer>
+
+  <script>
+    const skyBtns = document.querySelectorAll('.sky-btn');
+    skyBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.sky;
+        document.documentElement.setAttribute('data-sky', mode);
+        skyBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    const blocks = [
+      {
+        name: 'GRASS',
+        bg: 'linear-gradient(145deg, #4ade80, #15803d)',
+        glow: '0 18px 36px rgba(74, 222, 128, 0.35)',
+        desc: 'Surface staple • Balanced starter block',
+        coords: 'XYZ: 128, 74, -256 • Biome: Lush Highlands'
+      },
+      {
+        name: 'DIAMOND',
+        bg: 'linear-gradient(145deg, #67e8f9, #0284c7)',
+        glow: '0 18px 36px rgba(56, 189, 248, 0.42)',
+        desc: 'Deep-layer gem • High durability & prestige',
+        coords: 'XYZ: -42, -54, 190 • Biome: Deepslate Caverns'
+      },
+      {
+        name: 'GOLD',
+        bg: 'linear-gradient(145deg, #fde047, #d97706)',
+        glow: '0 18px 36px rgba(251, 191, 36, 0.42)',
+        desc: 'Bright alloy • Powered rails & shine',
+        coords: 'XYZ: 310, 88, 64 • Biome: Sunlit Badlands'
+      },
+      {
+        name: 'AMETHYST',
+        bg: 'linear-gradient(145deg, #c4b5fd, #7c3aed)',
+        glow: '0 18px 36px rgba(167, 139, 250, 0.42)',
+        desc: 'Resonant crystal • Chimes & Geode vibes',
+        coords: 'XYZ: -18, 12, -304 • Biome: Crystal Geode'
+      }
+    ];
+
+    let blockIdx = 0;
+    const blockCore = document.getElementById('blockCore');
+    const blockDesc = document.getElementById('blockDesc');
+    const liveHud = document.getElementById('liveHud');
+    const cycleBlockBtn = document.getElementById('cycleBlockBtn');
+
+    function updateBlock() {
+      blockIdx = (blockIdx + 1) % blocks.length;
+      const b = blocks[blockIdx];
+      blockCore.textContent = b.name;
+      blockCore.style.background = b.bg;
+      blockCore.style.boxShadow = b.glow;
+      blockDesc.textContent = b.desc;
+      liveHud.textContent = b.coords;
+    }
+
+    blockCore.addEventListener('click', updateBlock);
+    cycleBlockBtn.addEventListener('click', updateBlock);
+
+    const learnData = {
+      biomes: {
+        badge: 'Exploration',
+        heading: 'Reading Biomes & Terrain',
+        body: 'Different biomes shape what resources, light levels, and mobs you encounter. Scouting high ground early helps you spot landmarks fast.',
+        tip: 'Always note your starter coordinates before exploring far from home.'
+      },
+      redstone: {
+        badge: 'Logic & Circuits',
+        heading: 'How Redstone Signals Flow',
+        body: 'Redstone dust carries power up to 15 blocks, while repeaters boost signals, add delay, and lock lines. Combine levers, buttons, and pistons for interactive builds.',
+        tip: 'Test contraptions in a small open space first before wiring them into your main build.'
+      },
+      building: {
+        badge: 'Design Craft',
+        heading: 'Adding Depth to Blocky Builds',
+        body: 'Flat walls look plain—recessed windows, roof overhangs, and 2–3 closely related block shades give structures instant character and silhouette.',
+        tip: 'Build a frame of pillars and beams first, then fill in the walls and details.'
+      }
+    };
+
+    const tabBtns = document.querySelectorAll('[data-tab]');
+    const learnBadge = document.getElementById('learnBadge');
+    const learnHeading = document.getElementById('learnHeading');
+    const learnBody = document.getElementById('learnBody');
+    const learnTip = document.getElementById('learnTip');
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.tab;
+        const item = learnData[key];
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        learnBadge.textContent = item.badge;
+        learnHeading.textContent = item.heading;
+        learnBody.textContent = item.body;
+        learnTip.textContent = item.tip;
+      });
+    });
+
+    const filterBtns = document.querySelectorAll('[data-filter]');
+    const showcaseCards = document.querySelectorAll('#showcaseGrid .card');
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const filter = btn.dataset.filter;
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        showcaseCards.forEach(card => {
+          const match = filter === 'all' || card.dataset.category === filter;
+          card.style.display = match ? 'block' : 'none';
+        });
+      });
+    });
+
+    const contactForm = document.getElementById('contactForm');
+    const formStatus = document.getElementById('formStatus');
+
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('playerName').value.trim();
+      formStatus.textContent = `✓ Note logged for ${name}!`;
+      contactForm.reset();
+    });
+
+    const mainContent = document.getElementById('mainContent');
+    const flashOverlay = document.getElementById('flashOverlay');
+    const tntBtn = document.getElementById('tntBtn');
+
+    function triggerTnt() {
+      mainContent.classList.remove('tnt-shake');
+      void mainContent.offsetWidth;
+      mainContent.classList.add('tnt-shake');
+      flashOverlay.classList.add('active');
+      setTimeout(() => flashOverlay.classList.remove('active'), 260);
+    }
+
+    tntBtn.addEventListener('click', triggerTnt);
+
+    let typed = '';
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      typed = (typed + e.key.toLowerCase()).slice(-3);
+      if (typed === 'tnt') {
+        triggerTnt();
+        typed = '';
+      }
+    });
+  </script>
+</body>
+</html>
